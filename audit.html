@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill 审核平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* ========== file:// 警告横幅 ========== */
+        .file-warning {
+            background: #fffbe6;
+            border-bottom: 1px solid #ffe58f;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 14px;
+            color: #ad6800;
+        }
+        .file-warning .warn-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .file-warning strong { color: #d48806; }
+
+        /* ========== 登录区域 ========== */
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+        .login-overlay.hidden { display: none; }
+        .login-card {
+            background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 400px; max-width: 90vw; padding: 40px; text-align: center;
+        }
+        .login-card h2 { color: #333; margin-bottom: 8px; font-size: 26px; font-weight: 700; }
+        .login-card .subtitle { color: #999; font-size: 14px; margin-bottom: 30px; }
+        .login-card input {
+            width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 12px;
+            font-size: 15px; outline: none; transition: border-color 0.3s; margin-bottom: 20px;
+        }
+        .login-card input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+        .login-card input::placeholder { color: #bbb; }
+        .btn-login {
+            width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(102,126,234,0.4); }
+
+        /* ========== 顶部栏 ========== */
+        .audit-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 0 24px; height: 64px; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 4px 20px rgba(102,126,234,0.3);
+        }
+        .audit-header h1 {
+            color: white; font-size: 22px; font-weight: 700; display: flex;
+            align-items: center; gap: 10px;
+        }
+        .audit-header h1 .icon {
+            width: 36px; height: 36px; background: rgba(255,255,255,0.2);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .audit-header-right { display: flex; align-items: center; gap: 16px; }
+        .admin-info {
+            color: rgba(255,255,255,0.9); font-size: 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .admin-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255,255,255,0.25); display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: 700; font-size: 15px;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+        .btn-logout-small {
+            padding: 6px 16px; background: rgba(255,255,255,0.15); color: white;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-size: 13px;
+            cursor: pointer; transition: all 0.2s; font-weight: 500;
+        }
+        .btn-logout-small:hover { background: rgba(255,255,255,0.25); }
+        .report-count-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 20px; height: 20px; border-radius: 10px;
+            background: #ff4d4f; color: white; font-size: 12px; font-weight: 700;
+            padding: 0 6px; margin-left: 8px;
+        }
+
+        /* ========== 统计栏 ========== */
+        .stats-bar {
+            background: white; border-bottom: 1px solid #e8e8e8;
+            padding: 16px 24px; display: flex; align-items: center; gap: 24px;
+            position: sticky; top: 64px; z-index: 90;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .stat-item {
+            display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666;
+        }
+        .stat-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 28px; height: 28px; border-radius: 14px; padding: 0 10px;
+            font-size: 14px; font-weight: 700; color: white;
+        }
+        .stat-badge.pending { background: #faad14; }
+        .stat-badge.approved { background: #52c41a; }
+        .stat-badge.rejected { background: #ff4d4f; }
+        .stat-badge.reports { background: #ff4d4f; }
+        .stat-label { font-weight: 500; }
+        .stats-spacer { flex: 1; }
+        .btn-refresh {
+            padding: 8px 16px; background: #f0f2ff; color: #667eea;
+            border: 1px solid #d9d9ff; border-radius: 8px; font-size: 13px;
+            cursor: pointer; transition: all 0.2s; font-weight: 500;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-refresh:hover { background: #e0e4ff; border-color: #667eea; }
+        .refresh-note {
+            font-size: 12px; color: #999; margin-left: 8px;
+        }
+
+        /* ========== 筛选栏 ========== */
+        .filter-bar {
+            background: white; padding: 16px 24px; border-bottom: 1px solid #f0f0f0;
+        }
+        .filter-tabs {
+            display: flex; gap: 8px; flex-wrap: wrap;
+        }
+        .filter-tab {
+            padding: 8px 20px; border: 1px solid #e0e0e0; background: white;
+            border-radius: 20px; font-size: 13px; color: #666; cursor: pointer;
+            transition: all 0.2s; font-weight: 500;
+        }
+        .filter-tab:hover { border-color: #667eea; color: #667eea; }
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            border-color: transparent;
+        }
+
+        /* ========== 主内容区 ========== */
+        .audit-main {
+            max-width: 1200px; margin: 0 auto; padding: 24px;
+        }
+        .empty-state {
+            text-align: center; padding: 80px 20px; color: #999;
+        }
+        .empty-state .empty-icon {
+            width: 80px; height: 80px; margin: 0 auto 20px;
+            background: #f0f2f5; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-size: 36px;
+        }
+        .empty-state h3 { font-size: 18px; color: #999; margin-bottom: 8px; font-weight: 500; }
+        .empty-state p { font-size: 14px; color: #bbb; }
+
+        /* ========== Skill 卡片 ========== */
+        .skill-card {
+            background: white; border-radius: 16px; margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            overflow: hidden; transition: box-shadow 0.3s, transform 0.2s;
+            animation: cardFadeIn 0.4s ease;
+        }
+        .skill-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        @keyframes cardFadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card-header {
+            padding: 20px 24px 12px; display: flex; align-items: flex-start; gap: 16px;
+        }
+        .card-icon {
+            width: 56px; height: 56px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 24px; font-weight: 700; flex-shrink: 0;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .card-title-area { flex: 1; min-width: 0; }
+        .card-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+        .card-title {
+            font-size: 18px; font-weight: 700; color: #333;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .card-type {
+            display: inline-block; padding: 2px 10px; border-radius: 6px;
+            font-size: 12px; font-weight: 600;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .card-meta {
+            font-size: 13px; color: #999; display: flex; align-items: center;
+            gap: 16px; flex-wrap: wrap;
+        }
+        .card-meta span { display: flex; align-items: center; gap: 4px; }
+
+        .card-body { padding: 0 24px 16px; }
+        .card-desc {
+            font-size: 14px; color: #555; line-height: 1.7; margin-bottom: 12px;
+        }
+        .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .card-tag {
+            padding: 3px 12px; background: #f0f2ff; color: #667eea;
+            border-radius: 6px; font-size: 12px; font-weight: 500;
+        }
+        .card-price {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 12px; background: #fff7e6; color: #fa8c16;
+            border-radius: 6px; font-size: 13px; font-weight: 600;
+        }
+        .card-price.free { background: #f6ffed; color: #52c41a; }
+
+        /* ========== 详情展开区 ========== */
+        .card-detail {
+            display: none; border-top: 1px solid #f0f0f0;
+            padding: 20px 24px; background: #fafbfc;
+        }
+        .card-detail.visible { display: block; }
+        .detail-section { margin-bottom: 16px; }
+        .detail-section:last-child { margin-bottom: 0; }
+        .detail-section h4 {
+            font-size: 14px; color: #667eea; margin-bottom: 8px;
+            font-weight: 600; display: flex; align-items: center; gap: 6px;
+        }
+        .detail-section h4::before {
+            content: ''; width: 3px; height: 14px; background: #667eea;
+            border-radius: 2px;
+        }
+        .detail-section .content {
+            font-size: 14px; color: #555; line-height: 1.8; padding-left: 9px;
+        }
+        .detail-section .content ul, .detail-section .content ol {
+            padding-left: 20px; margin: 4px 0;
+        }
+        .detail-section .content li { margin-bottom: 2px; }
+        .detail-section .content p { margin: 4px 0; }
+
+        /* ========== 拒绝原因 ========== */
+        .reject-reason-box {
+            display: none; margin-top: 12px; padding: 12px; background: #fff2f0;
+            border: 1px solid #ffccc7; border-radius: 8px;
+        }
+        .reject-reason-box.visible { display: block; }
+        .reject-reason-box label { display: block; font-size: 13px; color: #ff4d4f; font-weight: 600; margin-bottom: 6px; }
+        .reject-reason-box textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #ffa39e; border-radius: 8px;
+            font-size: 13px; resize: vertical; min-height: 60px; outline: none;
+            font-family: inherit;
+        }
+        .reject-reason-box textarea:focus { border-color: #ff4d4f; box-shadow: 0 0 0 2px rgba(255,77,79,0.1); }
+
+        /* ========== 举报卡片 ========== */
+        .report-card {
+            background: white; border-radius: 16px; margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            overflow: hidden; transition: box-shadow 0.3s, transform 0.2s;
+            animation: cardFadeIn 0.4s ease;
+        }
+        .report-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        .report-card-header {
+            padding: 20px 24px 12px; display: flex; align-items: flex-start; gap: 16px;
+        }
+        .report-card-body { padding: 0 24px 16px; }
+        .report-reason {
+            background: #fff2f0; border: 1px solid #ffccc7; border-radius: 8px;
+            padding: 12px; font-size: 14px; color: #555; line-height: 1.6; margin-bottom: 12px;
+        }
+        .report-reason-label {
+            font-size: 12px; color: #ff4d4f; font-weight: 600; margin-bottom: 4px;
+        }
+        .report-meta {
+            font-size: 13px; color: #999; display: flex; gap: 16px; flex-wrap: wrap;
+        }
+        .report-actions {
+            padding: 16px 24px; border-top: 1px solid #f5f5f5;
+            background: white; display: flex; align-items: center; gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-resolve {
+            padding: 10px 24px; background: linear-gradient(135deg, #52c41a, #73d13d);
+            color: white; border: none; border-radius: 10px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-resolve:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(82,196,26,0.4); }
+        .btn-ignore {
+            padding: 10px 24px; background: #f5f5f5; color: #666;
+            border: 1px solid #e0e0e0; border-radius: 10px; font-size: 14px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-ignore:hover { background: #e8e8e8; }
+        .resolve-options {
+            display: none; margin-top: 12px; padding: 12px; background: #f6ffed;
+            border: 1px solid #b7eb8f; border-radius: 8px;
+        }
+        .resolve-options.visible { display: block; }
+        .resolve-options label { display: block; font-size: 13px; color: #389e0d; font-weight: 600; margin-bottom: 6px; }
+        .resolve-options textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #b7eb8f; border-radius: 8px;
+            font-size: 13px; resize: vertical; min-height: 60px; outline: none;
+            font-family: inherit; margin-top: 8px;
+        }
+        .resolve-options textarea:focus { border-color: #52c41a; box-shadow: 0 0 0 2px rgba(82,196,26,0.1); }
+        .resolve-options .checkbox-row {
+            display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555;
+            margin-bottom: 8px;
+        }
+        .resolve-options .checkbox-row input { cursor: pointer; }
+
+        /* ========== 操作栏 ========== */
+        .card-actions {
+            padding: 16px 24px; border-top: 1px solid #f5f5f5;
+            background: white; display: flex; align-items: center; gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-approve {
+            padding: 10px 24px; background: linear-gradient(135deg, #52c41a, #73d13d);
+            color: white; border: none; border-radius: 10px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-approve:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(82,196,26,0.4); }
+        .btn-reject {
+            padding: 10px 24px; background: linear-gradient(135deg, #ff4d4f, #ff7875);
+            color: white; border: none; border-radius: 10px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-reject:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,77,79,0.4); }
+        .btn-detail {
+            padding: 10px 24px; background: #f0f2ff; color: #667eea;
+            border: 1px solid #d9d9ff; border-radius: 10px; font-size: 14px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-detail:hover { background: #e0e4ff; }
+        .btn-detail.active { background: #667eea; color: white; border-color: #667eea; }
+        .btn-confirm-reject {
+            padding: 10px 24px; background: linear-gradient(135deg, #ff4d4f, #ff7875);
+            color: white; border: none; border-radius: 10px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-confirm-reject:hover { box-shadow: 0 4px 12px rgba(255,77,79,0.4); }
+        .btn-cancel-reject {
+            padding: 10px 24px; background: #f5f5f5; color: #666;
+            border: 1px solid #e0e0e0; border-radius: 10px; font-size: 14px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-cancel-reject:hover { background: #e8e8e8; }
+
+        /* ========== 状态标签 ========== */
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+        }
+        .status-badge.pending { background: #fff7e6; color: #d48806; }
+        .status-badge.approved { background: #f6ffed; color: #389e0d; }
+        .status-badge.rejected { background: #fff2f0; color: #cf1322; }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 768px) {
+            .audit-header { padding: 0 16px; }
+            .audit-header h1 { font-size: 18px; }
+            .audit-main { padding: 16px; }
+            .stats-bar { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+            .card-header { padding: 16px; }
+            .card-body { padding: 0 16px 12px; }
+            .card-actions { padding: 12px 16px; }
+            .card-detail { padding: 16px; }
+            .admin-info .admin-name-text { display: none; }
+            .report-card-header { padding: 16px; }
+            .report-card-body { padding: 0 16px 12px; }
+            .report-actions { padding: 12px 16px; }
+            .file-warning { padding: 10px 16px; font-size: 12px; }
+        }
+        @media (max-width: 480px) {
+            .card-title-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+            .card-actions { flex-direction: column; }
+            .card-actions button { width: 100%; justify-content: center; }
+            .report-actions { flex-direction: column; }
+            .report-actions button { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== file:// 协议警告 ========== -->
+<div class="file-warning" id="fileWarning" style="display:none;">
+    <span class="warn-icon">&#9888;</span>
+    <div>
+        <strong>安全警告：</strong>您正在通过 <code>file://</code> 协议打开此页面。由于浏览器安全策略限制，与主站点之间的 localStorage 数据共享可能无法正常工作。
+        建议启动本地服务器访问，例如：<code>python -m http.server 8000</code> 或 <code>npx serve</code>。
+    </div>
+</div>
+
+<!-- ========== 登录遮罩 ========== -->
+<div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+        <h2>Skill 审核平台</h2>
+        <p class="subtitle">管理员登录 (Demo - 仅需输入用户名)</p>
+        <input type="text" id="loginUsername" placeholder="请输入管理员用户名" autocomplete="off" autofocus>
+        <button class="btn-login" id="btnLogin">登录</button>
+    </div>
+</div>
+
+<!-- ========== 顶部栏 ========== -->
+<div class="audit-header" id="auditHeader">
+    <h1>
+        <span class="icon">&#9745;</span>
+        Skill 审核平台
+        <span class="report-count-badge" id="headerReportBadge" style="display:none;">0</span>
+    </h1>
+    <div class="audit-header-right">
+        <div class="admin-info">
+            <span class="admin-avatar" id="adminAvatar">A</span>
+            <span class="admin-name-text" id="adminNameText">Admin</span>
+        </div>
+        <button class="btn-logout-small" id="btnLogout">退出登录</button>
+    </div>
+</div>
+
+<!-- ========== 统计栏 ========== -->
+<div class="stats-bar" id="statsBar">
+    <div class="stat-item">
+        <span class="stat-badge pending" id="statPending">0</span>
+        <span class="stat-label">待审核</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-badge approved" id="statApproved">0</span>
+        <span class="stat-label">已通过</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-badge rejected" id="statRejected">0</span>
+        <span class="stat-label">已拒绝</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-badge reports" id="statReports">0</span>
+        <span class="stat-label">待处理举报</span>
+    </div>
+    <div class="stats-spacer"></div>
+    <span class="refresh-note">待审核 Skill 读取自 <code>demo_pending_skills</code></span>
+    <button class="btn-refresh" id="btnRefresh">&#8635; 手动刷新</button>
+</div>
+
+<!-- ========== 筛选栏 ========== -->
+<div class="filter-bar">
+    <div class="filter-tabs">
+        <div class="filter-tab active" data-filter="pending">待审核</div>
+        <div class="filter-tab" data-filter="approved">已通过</div>
+        <div class="filter-tab" data-filter="rejected">已拒绝</div>
+        <div class="filter-tab" data-filter="reports">举报审核</div>
+        <div class="filter-tab" data-filter="all">全部</div>
+    </div>
+</div>
+
+<!-- ========== 主内容 ========== -->
+<div class="audit-main" id="auditMain">
+    <div class="empty-state" id="emptyState">
+        <div class="empty-icon">&#128203;</div>
+        <h3>暂无审核数据</h3>
+        <p>待审核的 Skill 将在这里显示</p>
+    </div>
+</div>
+
+<script>
+/**
+ * IndexedDB 封装模块 - 替代 localStorage
+ * 设计：内存缓存 + 异步持久化
+ * 首次启动时自动从 localStorage 迁移数据
+ */
+
+var DB = (function() {
+    var DB_NAME = 'MyAppDB_v22';
+    var DB_VERSION = 1;
+    var STORE_NAME = 'kv'; // key-value store
+    var db = null;
+    var cache = {};
+    var ready = false;
+    var initCallbacks = [];
+
+    // ========== 内部工具 ==========
+    function onReady(callback) {
+        if (ready) { callback(); }
+        else { initCallbacks.push(callback); }
+    }
+
+    function fireReady() {
+        ready = true;
+        initCallbacks.forEach(function(cb) { try { cb(); } catch(e) {} });
+        initCallbacks = [];
+    }
+
+    // ========== 初始化 ==========
+    function init(callback) {
+        if (ready) { if (callback) callback(); return; }
+        if (callback) initCallbacks.push(callback);
+
+        var request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onerror = function() {
+            console.warn('IndexedDB 打开失败，回退到 localStorage');
+            _loadFromLocalStorage();
+            fireReady();
+        };
+
+        request.onsuccess = function(event) {
+            db = event.target.result;
+            _loadAll(function() {
+                _migrateIfNeeded(function() {
+                    fireReady();
+                });
+            });
+        };
+
+        request.onupgradeneeded = function(event) {
+            var database = event.target.result;
+            if (!database.objectStoreNames.contains(STORE_NAME)) {
+                database.createObjectStore(STORE_NAME, { keyPath: 'key' });
+            }
+        };
+    }
+
+    // ========== 加载所有数据到内存 ==========
+    function _loadAll(callback) {
+        if (!db) { if (callback) callback(); return; }
+        var tx = db.transaction(STORE_NAME, 'readonly');
+        var store = tx.objectStore(STORE_NAME);
+        var request = store.getAll();
+
+        request.onsuccess = function(event) {
+            var records = event.target.result || [];
+            records.forEach(function(r) {
+                cache[r.key] = r.value;
+            });
+            if (callback) callback();
+        };
+
+        request.onerror = function() {
+            if (callback) callback();
+        };
+    }
+
+    // ========== 从 localStorage 迁移 ==========
+    function _migrateIfNeeded(callback) {
+        // 检查是否需要迁移：如果 IndexedDB 为空但有 localStorage 旧数据
+        var hasOldData = false;
+        var oldKeys = [
+            'demo_users', 'demo_current_user', 'demo_remember',
+            'demo_verify_code', 'demo_skill_ratings', 'demo_my_skills',
+            'demo_pending_skills', 'demo_user_coins', 'demo_social_data'
+        ];
+
+        oldKeys.forEach(function(key) {
+            if (localStorage.getItem(key) !== null) hasOldData = true;
+        });
+
+        // 如果 IndexedDB 已经有数据，不需要迁移
+        var hasDBData = Object.keys(cache).length > 0;
+
+        if (!hasDBData && hasOldData) {
+            console.log('从 localStorage 迁移数据到 IndexedDB...');
+
+            // 迁移各表
+            _migrateKey('demo_users', 'users');
+            _migrateKey('demo_current_user', 'currentUser');
+            _migrateKey('demo_remember', 'remember');
+            _migrateKey('demo_verify_code', 'verifyCode');
+            _migrateKey('demo_skill_ratings', 'skillRatings');
+            _migrateKey('demo_my_skills', 'mySkills');
+            _migrateKey('demo_pending_skills', 'pendingSkills');
+
+            // demo_user_coins 和 demo_social_data 需要解析
+            _migrateJsonKey('demo_user_coins', 'userCoins');
+            _migrateJsonKey('demo_social_data', 'socialData');
+
+            // 迁移完成后清空旧 localStorage（标记为已迁移）
+            localStorage.setItem('db_migrated_v22', 'true');
+            console.log('数据迁移完成');
+        }
+
+        if (callback) callback();
+    }
+
+    function _migrateKey(oldKey, newKey) {
+        var value = localStorage.getItem(oldKey);
+        if (value !== null) {
+            try {
+                cache[newKey] = JSON.parse(value);
+                _saveToDB(newKey, cache[newKey]);
+            } catch(e) {
+                cache[newKey] = value;
+                _saveToDB(newKey, value);
+            }
+        }
+    }
+
+    function _migrateJsonKey(oldKey, newKey) {
+        var value = localStorage.getItem(oldKey);
+        if (value !== null) {
+            try {
+                cache[newKey] = JSON.parse(value);
+                _saveToDB(newKey, cache[newKey]);
+            } catch(e) {
+                cache[newKey] = {};
+                _saveToDB(newKey, {});
+            }
+        }
+    }
+
+    function _loadFromLocalStorage() {
+        // 降级方案：直接使用 localStorage
+        var keys = ['users','currentUser','remember','verifyCode','skillRatings','mySkills','pendingSkills','userCoins','socialData'];
+        keys.forEach(function(key) {
+            var value = localStorage.getItem('db_' + key);
+            if (value !== null) {
+                try { cache[key] = JSON.parse(value); }
+                catch(e) { cache[key] = value; }
+            }
+        });
+    }
+
+    // ========== 异步保存到 IndexedDB ==========
+    function _saveToDB(key, value) {
+        if (!db) {
+            // 降级：保存到 localStorage
+            try { localStorage.setItem('db_' + key, JSON.stringify(value)); }
+            catch(e) {}
+            return;
+        }
+        try {
+            var tx = db.transaction(STORE_NAME, 'readwrite');
+            var store = tx.objectStore(STORE_NAME);
+            store.put({ key: key, value: value });
+        } catch(e) {
+            console.warn('IndexedDB 写入失败:', e);
+        }
+    }
+
+    function _deleteFromDB(key) {
+        if (!db) {
+            localStorage.removeItem('db_' + key);
+            return;
+        }
+        try {
+            var tx = db.transaction(STORE_NAME, 'readwrite');
+            var store = tx.objectStore(STORE_NAME);
+            store.delete(key);
+        } catch(e) {}
+    }
+
+    // ========== 公共 API ==========
+    function get(key) {
+        if (!ready) {
+            // 未初始化完成时，先读 localStorage
+            var value = localStorage.getItem('db_' + key);
+            if (value !== null) {
+                try { return JSON.parse(value); } catch(e) { return value; }
+            }
+            return cache[key];
+        }
+        return cache[key];
+    }
+
+    function set(key, value) {
+        cache[key] = value;
+        _saveToDB(key, value);
+    }
+
+    function remove(key) {
+        delete cache[key];
+        _deleteFromDB(key);
+    }
+
+    // 同步的 get/set（用于简化代码，内部仍然是异步持久化）
+    function syncGet(key, defaultValue) {
+        var value = get(key);
+        return value !== undefined ? value : defaultValue;
+    }
+
+    function syncSet(key, value) {
+        set(key, value);
+    }
+
+    // 获取数组类型数据（如 users, mySkills）
+    function getArray(key) {
+        var value = get(key);
+        return Array.isArray(value) ? value : [];
+    }
+
+    // 获取对象类型数据
+    function getObject(key) {
+        var value = get(key);
+        return (value && typeof value === 'object' && !Array.isArray(value)) ? value : {};
+    }
+
+    return {
+        init: init,
+        ready: function() { return ready; },
+        onReady: onReady,
+        get: get,
+        set: set,
+        remove: remove,
+        syncGet: syncGet,
+        syncSet: syncSet,
+        getArray: getArray,
+        getObject: getObject
+    };
+})();
+
+// 存储管理文件（与 index.html 内联副本同步）—— 两端都标记了 [sync:storage]
+// 更新版本时将此文件和 skills-data.js 一起复制到新文件夹
+// v22: 全面改用 IndexedDB (DB.js) 替代 localStorage
+
+/* ========== 常量 [sync:storage] ========== */
+var DB_KEY_USERS = 'users';             // [sync:storage]
+var DB_KEY_CURRENT = 'currentUser';     // [sync:storage]
+var DB_KEY_REMEMBER = 'remember';       // [sync:storage]
+var DB_KEY_VERIFY = 'verifyCode';       // [sync:storage]
+var DB_KEY_RATINGS = 'skillRatings';    // [sync:storage]
+var DB_KEY_MY_SKILLS = 'mySkills';      // [sync:storage]
+var DB_KEY_PENDING_SKILLS = 'pendingSkills'; // [sync:storage] 待审核 Skill
+var DB_KEY_COINS_HISTORY = 'coinsHistory';   // [sync:storage] 货币流水前缀
+var DB_KEY_USER_COINS = 'userCoins';     // [sync:storage] 用户货币缓存
+var DB_KEY_SKILL_SOCIAL = 'skillSocial'; // [sync:storage] Skill 社交数据缓存
+var DB_KEY_SOCIAL_DATA = 'socialData';   // [sync:storage] 全局社交数据
+
+/* ========== 工具函数 [sync:storage] ========== */
+function escapeHtml(str) { // [sync:storage]
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+/* ========== 用户 CRUD [sync:storage] ========== */
+function getUsers() { // [sync:storage]
+    return DB.syncGet(DB_KEY_USERS, []);
+}
+function saveUsers(users) { // [sync:storage]
+    DB.syncSet(DB_KEY_USERS, users);
+}
+function findUserByEmail(email) { // [sync:storage]
+    return getUsers().find(function (u) { return u.email === email; });
+}
+function findUserByUsername(username) { // [sync:storage]
+    return getUsers().find(function (u) { return u.username === username; });
+}
+function addUser(newUser) { // [sync:storage]
+    var users = getUsers();
+    users.push(newUser);
+    saveUsers(users);
+}
+
+/* ========== 当前登录用户 [sync:storage] ========== */
+function setCurrentUser(user) { // [sync:storage]
+    DB.syncSet(DB_KEY_CURRENT, user);
+}
+function getCurrentUser() { // [sync:storage]
+    return DB.syncGet(DB_KEY_CURRENT, null);
+}
+function clearCurrentUser() { // [sync:storage]
+    DB.remove(DB_KEY_CURRENT);
+}
+
+/* ========== 记住账号名 [sync:storage] ========== */
+function setRemembered(username) { // [sync:storage]
+    DB.syncSet(DB_KEY_REMEMBER, username);
+}
+function getRemembered() { // [sync:storage]
+    return DB.syncGet(DB_KEY_REMEMBER, '');
+}
+function clearRemembered() { // [sync:storage]
+    DB.remove(DB_KEY_REMEMBER);
+}
+
+/* ========== 邮箱验证码 [sync:storage] ========== */
+function saveVerifyCode(data) { // [sync:storage]
+    DB.syncSet(DB_KEY_VERIFY, data);
+}
+function getVerifyCode() { // [sync:storage]
+    return DB.syncGet(DB_KEY_VERIFY, null);
+}
+function clearVerifyCode() { // [sync:storage]
+    DB.remove(DB_KEY_VERIFY);
+}
+
+/* ========== Skill 评星 [sync:storage] ========== */
+function getAllRatings() { // [sync:storage]
+    return DB.syncGet(DB_KEY_RATINGS, {});
+}
+function saveAllRatings(ratings) { // [sync:storage]
+    DB.syncSet(DB_KEY_RATINGS, ratings);
+}
+function getUserRating(skillId, username) { // [sync:storage]
+    if (!username) return 0;
+    var ratings = getAllRatings();
+    var skillRatings = ratings[skillId] || {};
+    return skillRatings[username] || 0;
+}
+function setUserRating(skillId, username, star) { // [sync:storage]
+    if (!username) return;
+    var ratings = getAllRatings();
+    if (!ratings[skillId]) ratings[skillId] = {};
+    ratings[skillId][username] = star;
+    saveAllRatings(ratings);
+}
+
+/* ========== 我上传的 Skill [sync:storage] ========== */
+function getMySkills() { // [sync:storage]
+    return DB.syncGet(DB_KEY_MY_SKILLS, []);
+}
+function saveMySkills(skills) { // [sync:storage]
+    DB.syncSet(DB_KEY_MY_SKILLS, skills);
+}
+function getMySkillsByUser(username) { // [sync:storage]
+    return getMySkills().filter(function (s) { return s.uploader === username; });
+}
+
+/* ========== 待审核 Skill [sync:storage] ========== */
+function getPendingSkills() { // [sync:storage]
+    return DB.syncGet(DB_KEY_PENDING_SKILLS, []);
+}
+function savePendingSkills(skills) { // [sync:storage]
+    DB.syncSet(DB_KEY_PENDING_SKILLS, skills);
+}
+function addPendingSkill(skill) { // [sync:storage]
+    var list = getPendingSkills();
+    list.push(skill);
+    savePendingSkills(list);
+}
+
+/* ========== 货币系统 [sync:storage] ========== */
+var COIN_NAME = 'App币'; // [sync:storage] 货币名称
+var COIN_EXCHANGE_RATE = 1; // [sync:storage] 1 App币 = 1 元
+var COIN_SYMBOL = '₳'; // [sync:storage] 货币符号
+
+// 用户初始化时调用：注册给 100 初始 App币
+function initUserCoins(username) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u) { return u.username === username; });
+    if (user && typeof user.coins === 'undefined') {
+        user.coins = 100;
+        user.totalSpent = 0;
+        user.totalEarned = 0;
+        user.level = 1;
+        user.exp = 0;
+        user.subscribers = 0;
+        user.subscribing = [];
+        user.subscribedSkills = {}; // { skillId: true }
+        user.likes = {};             // { skillId: true }
+        user.coinsGiven = {};       // { skillId: amount }
+        user.following = [];        // 关注的用户名列表
+        user.followers = 0;         // 被关注数
+        user.reports = [];          // 举报记录
+        saveUsers(users);
+    }
+}
+
+// 获取用户数据（带默认值）
+function getUserData(username) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u) { return u.username === username; });
+    if (!user) return null;
+    user.coins = user.coins || 100;
+    user.totalSpent = user.totalSpent || 0;
+    user.totalEarned = user.totalEarned || 0;
+    user.level = user.level || 1;
+    user.exp = user.exp || 0;
+    user.subscribers = user.subscribers || 0;
+    user.subscribing = user.subscribing || [];
+    user.subscribedSkills = user.subscribedSkills || {};
+    user.likes = user.likes || {};
+    user.coinsGiven = user.coinsGiven || {};
+    user.following = user.following || [];
+    user.followers = user.followers || 0;
+    user.reports = user.reports || [];
+    return user;
+}
+
+// 消费货币（购买 Skill）
+function spendCoins(username, amount, skillId) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u) { return u.username === username; });
+    if (!user || user.coins < amount) return false;
+    user.coins -= amount;
+    user.totalSpent += amount;
+    user.subscribedSkills[skillId] = true;
+    saveUsers(users);
+    // 货币流水
+    addCoinRecord(username, 'spend', -amount, '购买 Skill', skillId);
+    // 给发布者加币
+    var publisher = users.find(function(u) { return u.username === (skillsData.find(function(s){return s.id===skillId})||{}).publisher; });
+    if (publisher) {
+        publisher.coins = (publisher.coins || 100) + amount;
+        publisher.totalEarned = (publisher.totalEarned || 0) + amount;
+        publisher.exp = (publisher.exp || 0) + 5;
+    }
+    saveUsers(users);
+    return true;
+}
+
+// 投币给 Skill
+function giveCoinsToSkill(username, skillId, amount) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u) { return u.username === username; });
+    if (!user || user.coins < amount) return false;
+    user.coins -= amount;
+    user.totalSpent += amount;
+    user.coinsGiven[skillId] = (user.coinsGiven[skillId] || 0) + amount;
+    user.exp = user.exp + 2;
+    saveUsers(users);
+    addCoinRecord(username, 'coin', -amount, '投币', skillId);
+    // 给发布者加币
+    var skill = getAllSkills().find(function(s){return s.id===skillId;});
+    if (skill) {
+        var publisher = users.find(function(u){return u.username===skill.publisher;});
+        if (publisher) {
+            publisher.coins = (publisher.coins||100) + amount;
+            publisher.totalEarned = (publisher.totalEarned||0) + amount;
+            publisher.exp = (publisher.exp||0) + 3;
+        }
+        skill.coinCount = (skill.coinCount||0) + amount;
+        if (!skill.coinUsers) skill.coinUsers = [];
+        if (skill.coinUsers.indexOf(username) < 0) skill.coinUsers.push(username);
+        saveSkillToData(skill);
+    }
+    saveUsers(users);
+    return true;
+}
+
+// 点赞 Skill
+function likeSkill(username, skillId) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u){return u.username===username;});
+    if (!user) return false;
+    if (user.likes[skillId]) return false; // 已点赞
+    user.likes[skillId] = true;
+    user.exp = (user.exp||0) + 1;
+    var skill = getAllSkills().find(function(s){return s.id===skillId;});
+    if (skill) {
+        skill.likeCount = (skill.likeCount||0) + 1;
+        saveSkillToData(skill);
+    }
+    saveUsers(users);
+    return true;
+}
+
+// 关注用户
+function followUser(currentUsername, targetUsername) { // [sync:storage]
+    var users = getUsers();
+    var currentUser = users.find(function(u){return u.username===currentUsername;});
+    var targetUser = users.find(function(u){return u.username===targetUsername;});
+    if (!currentUser || !targetUser) return false;
+    if (currentUser.following.indexOf(targetUsername) >= 0) return false;
+    currentUser.following.push(targetUsername);
+    currentUser.exp = (currentUser.exp||0) + 2;
+    targetUser.followers = (targetUser.followers||0) + 1;
+    saveUsers(users);
+    return true;
+}
+
+// 取消关注
+function unfollowUser(currentUsername, targetUsername) { // [sync:storage]
+    var users = getUsers();
+    var currentUser = users.find(function(u){return u.username===currentUsername;});
+    var targetUser = users.find(function(u){return u.username===targetUsername;});
+    if (!currentUser || !targetUser) return false;
+    var idx = currentUser.following.indexOf(targetUsername);
+    if (idx < 0) return false;
+    currentUser.following.splice(idx, 1);
+    targetUser.followers = Math.max(0, (targetUser.followers||0) - 1);
+    saveUsers(users);
+    return true;
+}
+
+// 订阅 Skill
+function subscribeSkill(username, skillId) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u){return u.username===username;});
+    if (!user) return false;
+    if (user.subscribing.indexOf(skillId) >= 0) return false;
+    user.subscribing.push(skillId);
+    user.subscribedSkills[skillId] = true;
+    user.exp = (user.exp||0) + 3;
+    var skill = getAllSkills().find(function(s){return s.id===skillId;});
+    if (skill) {
+        skill.subCount = (skill.subCount||0) + 1;
+        saveSkillToData(skill);
+    }
+    saveUsers(users);
+    return true;
+}
+
+// 举报 Skill
+function reportSkill(username, skillId, reason) { // [sync:storage]
+    var users = getUsers();
+    var user = users.find(function(u){return u.username===username;});
+    if (!user) return false;
+    user.reports = user.reports || [];
+    user.reports.push({ skillId: skillId, reason: reason, date: new Date().toISOString().slice(0,10), status: 'pending' });
+    var skill = getAllSkills().find(function(s){return s.id===skillId;});
+    if (skill) {
+        skill.reportCount = (skill.reportCount||0) + 1;
+        saveSkillToData(skill);
+    }
+    saveUsers(users);
+    return true;
+}
+
+// 等级系统
+function getLevelInfo(exp) { // [sync:storage]
+    // 等级 = floor(sqrt(exp/10)) + 1，最多50级
+    var level = Math.min(50, Math.floor(Math.sqrt(exp / 10)) + 1);
+    var nextExp = (level * level) * 10;
+    var curExp = ((level - 1) * (level - 1)) * 10;
+    return { level: level, exp: exp, nextExp: nextExp, curExp: curExp, progress: Math.min(100, (exp - curExp) / (nextExp - curExp) * 100) };
+}
+
+function getLevelTitle(level) { // [sync:storage]
+    var titles = ['新手','见习','初级','中级','高级','精英','专家','大师','宗师','传奇'];
+    var idx = Math.min(titles.length - 1, Math.floor((level - 1) / 5));
+    return titles[idx];
+}
+
+// 货币流水
+function addCoinRecord(username, type, amount, desc, skillId) { // [sync:storage]
+    var records = DB.syncGet(DB_KEY_COINS_HISTORY + '_' + username, []);
+    records.unshift({ type: type, amount: amount, desc: desc, skillId: skillId || null, date: new Date().toISOString() });
+    if (records.length > 100) records = records.slice(0, 100);
+    DB.syncSet(DB_KEY_COINS_HISTORY + '_' + username, records);
+}
+
+function getCoinRecords(username) { // [sync:storage]
+    return DB.syncGet(DB_KEY_COINS_HISTORY + '_' + username, []);
+}
+
+/* ========== 获取所有 Skill（合并内置 + 用户上传）[sync:storage] ========== */
+function getAllSkills() { // [sync:storage]
+    var mySkills = getMySkills().filter(function(s) { return s.status === 'approved'; });
+    return (typeof skillsData !== 'undefined' ? skillsData : []).concat(mySkills);
+}
+
+function saveSkillToData(skill) { // [sync:storage]
+    // 如果是用户上传的 skill，在 mySkills 中更新
+    var mySkills = getMySkills();
+    var idx = mySkills.findIndex(function(s){return s.id===skill.id;});
+    if (idx >= 0) {
+        mySkills[idx] = skill;
+        saveMySkills(mySkills);
+    }
+}
+
+
+/* ========== 可用标签列表 ========== */
+var AVAILABLE_TAGS = ['文档处理', '内容创作', '编程开发', '机器学习', '自动化工作流'];
+
+/* ================================================================
+   审核平台逻辑
+   ================================================================ */
+
+var adminName = '';
+var currentFilter = 'pending';
+
+/* --- file:// 协议检测 --- */
+function checkFileProtocol() {
+    if (window.location.protocol === 'file:') {
+        var warning = document.getElementById('fileWarning');
+        if (warning) warning.style.display = 'flex';
+    }
+}
+
+/* --- 登录 --- */
+document.getElementById('btnLogin').addEventListener('click', doLogin);
+document.getElementById('loginUsername').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+});
+
+function doLogin() {
+    var input = document.getElementById('loginUsername');
+    var name = input.value.trim();
+    if (!name) {
+        input.style.borderColor = '#ff4d4f';
+        input.focus();
+        return;
+    }
+    adminName = name;
+    document.getElementById('loginOverlay').classList.add('hidden');
+    document.getElementById('adminAvatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('adminNameText').textContent = name;
+    renderAll();
+}
+
+/* --- 退出登录 --- */
+document.getElementById('btnLogout').addEventListener('click', function() {
+    adminName = '';
+    document.getElementById('loginOverlay').classList.remove('hidden');
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginUsername').focus();
+    document.getElementById('auditMain').innerHTML = '';
+    document.getElementById('emptyState').style.display = '';
+    updateStats();
+});
+
+/* --- 手动刷新 --- */
+document.getElementById('btnRefresh').addEventListener('click', function() {
+    renderAll();
+    showToast('数据已手动刷新');
+});
+
+/* --- 筛选 --- */
+document.querySelectorAll('.filter-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        currentFilter = tab.getAttribute('data-filter');
+        if (currentFilter === 'reports') {
+            renderReports();
+        } else {
+            renderCards();
+        }
+    });
+});
+
+/* --- 统计 --- */
+function updateStats() {
+    var pending = getPendingSkills().length;
+    var mySkills = getMySkills();
+    var approved = mySkills.filter(function(s) { return s.status === 'approved'; }).length;
+    var rejected = mySkills.filter(function(s) { return s.status === 'rejected'; }).length;
+    var reports = getPendingReportCount();
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statApproved').textContent = approved;
+    document.getElementById('statRejected').textContent = rejected;
+    document.getElementById('statReports').textContent = reports;
+    var headerBadge = document.getElementById('headerReportBadge');
+    if (reports > 0) {
+        headerBadge.textContent = reports;
+        headerBadge.style.display = 'inline-flex';
+    } else {
+        headerBadge.style.display = 'none';
+    }
+}
+
+/* --- 举报相关辅助函数 --- */
+function getPendingReportCount() {
+    var count = 0;
+    var users = getUsers();
+    users.forEach(function(user) {
+        if (user.reports) {
+            user.reports.forEach(function(r) {
+                if (r.status === 'pending') count++;
+            });
+        }
+    });
+    return count;
+}
+
+function getAllPendingReports() {
+    var results = [];
+    var users = getUsers();
+    users.forEach(function(user, uidx) {
+        if (user.reports) {
+            user.reports.forEach(function(report, ridx) {
+                if (report.status === 'pending') {
+                    results.push({ user: user, userIndex: uidx, report: report, reportIndex: ridx });
+                }
+            });
+        }
+    });
+    return results;
+}
+
+function findSkillById(skillId) {
+    var pending = getPendingSkills();
+    for (var i = 0; i < pending.length; i++) {
+        if (pending[i].id === skillId) return pending[i];
+    }
+    var mySkills = getMySkills();
+    for (var i = 0; i < mySkills.length; i++) {
+        if (mySkills[i].id === skillId) return mySkills[i];
+    }
+    if (typeof skillsData !== 'undefined') {
+        for (var i = 0; i < skillsData.length; i++) {
+            if (skillsData[i].id === skillId) return skillsData[i];
+        }
+    }
+    return null;
+}
+
+/* --- 渲染全部 --- */
+function renderAll() {
+    updateStats();
+    if (currentFilter === 'reports') {
+        renderReports();
+    } else {
+        renderCards();
+    }
+}
+
+/* --- 渲染 Skill 卡片 --- */
+function renderCards() {
+    var container = document.getElementById('auditMain');
+    var pending = getPendingSkills();
+    var mySkills = getMySkills();
+
+    var allItems = [];
+    pending.forEach(function(s, i) {
+        allItems.push({ skill: s, source: 'pending', status: 'pending', pendingIndex: i });
+    });
+    mySkills.forEach(function(s, i) {
+        if (s.status === 'approved') {
+            allItems.push({ skill: s, source: 'approved', status: 'approved', mySkillsIndex: i });
+        } else if (s.status === 'rejected') {
+            allItems.push({ skill: s, source: 'rejected', status: 'rejected', mySkillsIndex: i });
+        }
+    });
+
+    var filtered = allItems.filter(function(item) {
+        if (currentFilter === 'all') return true;
+        return item.status === currentFilter;
+    });
+
+    if (filtered.length === 0) {
+        var emptyMsg = '暂无审核数据';
+        if (currentFilter === 'pending') emptyMsg = '没有待审核的 Skill';
+        else if (currentFilter === 'approved') emptyMsg = '暂无已通过的 Skill';
+        else if (currentFilter === 'rejected') emptyMsg = '暂无已拒绝的 Skill';
+
+        container.innerHTML =
+            '<div class="empty-state">' +
+                '<div class="empty-icon">&#128203;</div>' +
+                '<h3>' + escapeHtml(emptyMsg) + '</h3>' +
+                '<p>数据将在这里显示</p>' +
+            '</div>';
+        return;
+    }
+
+    var html = '';
+    filtered.forEach(function(item, idx) {
+        var s = item.skill;
+        var realIdx = item.pendingIndex !== undefined ? item.pendingIndex : (item.mySkillsIndex !== undefined ? item.mySkillsIndex : idx);
+        html += buildCardHTML(s, item.status, realIdx, item.source);
+    });
+    container.innerHTML = html;
+    bindCardEvents();
+}
+
+/* --- 构建 Skill 卡片 HTML --- */
+function buildCardHTML(skill, status, index) {
+    var s = skill;
+    var id = 'skill-' + index;
+
+    var typeColors = {
+        'tool': '#667eea', 'dev': '#4facfe', 'fun': '#f5576c',
+        'art': '#f093fb', 'life': '#43e97b', 'edu': '#fa709a'
+    };
+    var typeColor = typeColors[s.type] || '#667eea';
+    var typeLabel = s.typeLabel || s.type;
+
+    var priceText = s.priceCoins > 0
+        ? COIN_SYMBOL + s.priceCoins + ' App币'
+        : '免费';
+    var priceClass = s.priceCoins > 0 ? '' : 'free';
+
+    var statusBadge = '<span class="status-badge ' + status + '">';
+    if (status === 'pending') statusBadge += '&#9203; 待审核';
+    else if (status === 'approved') statusBadge += '&#10003; 已通过';
+    else statusBadge += '&#10007; 已拒绝';
+    statusBadge += '</span>';
+
+    var tagsHtml = '';
+    if (s.tags && s.tags.length) {
+        tagsHtml = '<div class="card-tags">';
+        s.tags.forEach(function(t) {
+            tagsHtml += '<span class="card-tag">' + escapeHtml(t) + '</span>';
+        });
+        tagsHtml += '</div>';
+    }
+
+    var dateStr = s.uploadDate || s.uploadedDate || s.listedDate || '-';
+
+    var detailHtml = '';
+    if (s.intro) {
+        if (s.intro.highlights) {
+            detailHtml += '<div class="detail-section"><h4>核心亮点</h4><div class="content">' + s.intro.highlights + '</div></div>';
+        }
+        if (s.intro.workflow) {
+            detailHtml += '<div class="detail-section"><h4>使用流程</h4><div class="content">' + s.intro.workflow + '</div></div>';
+        }
+        if (s.intro.effect) {
+            detailHtml += '<div class="detail-section"><h4>使用效果</h4><div class="content">' + s.intro.effect + '</div></div>';
+        }
+    }
+    if (s.dialogExample && s.dialogExample.length) {
+        var dialogHtml = '<div class="detail-section"><h4>对话示例</h4><div class="content">';
+        s.dialogExample.forEach(function(msg) {
+            var roleLabel = msg.role === 'user' ? '用户' : '助手';
+            var roleColor = msg.role === 'user' ? '#667eea' : '#52c41a';
+            dialogHtml += '<p><span style="color:' + roleColor + ';font-weight:600;">[' + roleLabel + ']</span> ' + escapeHtml(msg.text) + '</p>';
+        });
+        dialogHtml += '</div></div>';
+        detailHtml += dialogHtml;
+    }
+
+    var actionsHtml = '';
+    if (status === 'pending') {
+        actionsHtml =
+            '<button class="btn-approve" data-action="approve" data-idx="' + index + '">&#10003; 通过</button>' +
+            '<button class="btn-reject" data-action="reject-init" data-idx="' + index + '">&#10007; 拒绝</button>';
+    }
+    actionsHtml +=
+        '<button class="btn-detail" data-action="detail" data-idx="' + index + '">&#9660; 查看详情</button>';
+
+    var rejectBoxHtml =
+        '<div class="reject-reason-box" id="reject-box-' + index + '">' +
+            '<label>请输入拒绝原因：</label>' +
+            '<textarea id="reject-input-' + index + '" placeholder="请说明拒绝理由，将反馈给提交者..."></textarea>' +
+            '<div style="margin-top:10px;display:flex;gap:8px;">' +
+                '<button class="btn-confirm-reject" data-action="reject-confirm" data-idx="' + index + '">确认拒绝</button>' +
+                '<button class="btn-cancel-reject" data-action="reject-cancel" data-idx="' + index + '">取消</button>' +
+            '</div>' +
+        '</div>';
+
+    return '' +
+    '<div class="skill-card" data-index="' + index + '" data-skill-id="' + escapeHtml(s.id || '') + '">' +
+        '<div class="card-header">' +
+            '<div class="card-icon" style="background:' + (s.iconBg || 'linear-gradient(135deg, #667eea, #764ba2)') + '">' +
+                escapeHtml(s.icon || s.name.charAt(0)) +
+            '</div>' +
+            '<div class="card-title-area">' +
+                '<div class="card-title-row">' +
+                    '<span class="card-title">' + escapeHtml(s.name) + '</span>' +
+                    '<span class="card-type" style="background:' + typeColor + '">' + escapeHtml(typeLabel) + '</span>' +
+                    statusBadge +
+                '</div>' +
+                '<div class="card-meta">' +
+                    '<span>&#128100; ' + escapeHtml(s.publisher || s.uploader || '未知') + '</span>' +
+                    '<span>&#128197; ' + escapeHtml(dateStr) + '</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="card-body">' +
+            '<div class="card-desc">' + escapeHtml(s.desc || s.description || '') + '</div>' +
+            tagsHtml +
+            '<div class="card-price ' + priceClass + '">&#128176; ' + escapeHtml(priceText) + '</div>' +
+        '</div>' +
+        rejectBoxHtml +
+        '<div class="card-detail" id="detail-' + index + '">' +
+            (detailHtml || '<div class="detail-section"><h4>暂无详细介绍</h4></div>') +
+        '</div>' +
+        '<div class="card-actions">' +
+            actionsHtml +
+        '</div>' +
+    '</div>';
+}
+
+/* --- 绑定 Skill 卡片事件 --- */
+function bindCardEvents() {
+    document.querySelectorAll('[data-action]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var action = btn.getAttribute('data-action');
+            var idx = parseInt(btn.getAttribute('data-idx'));
+
+            if (action === 'detail') {
+                var detailEl = document.getElementById('detail-' + idx);
+                var isVisible = detailEl.classList.contains('visible');
+                document.querySelectorAll('.card-detail.visible').forEach(function(el) { el.classList.remove('visible'); });
+                document.querySelectorAll('.btn-detail.active').forEach(function(el) { el.classList.remove('active'); });
+                if (!isVisible) {
+                    detailEl.classList.add('visible');
+                    btn.classList.add('active');
+                }
+            }
+
+            if (action === 'reject-init') {
+                var rejectBox = document.getElementById('reject-box-' + idx);
+                rejectBox.classList.toggle('visible');
+                if (rejectBox.classList.contains('visible')) {
+                    document.getElementById('reject-input-' + idx).focus();
+                }
+            }
+
+            if (action === 'reject-cancel') {
+                document.getElementById('reject-box-' + idx).classList.remove('visible');
+            }
+
+            if (action === 'reject-confirm') {
+                var reasonInput = document.getElementById('reject-input-' + idx);
+                var reason = reasonInput.value.trim();
+                if (!reason) {
+                    reasonInput.style.borderColor = '#ff4d4f';
+                    reasonInput.focus();
+                    return;
+                }
+                doReject(idx, reason);
+            }
+
+            if (action === 'approve') {
+                doApprove(idx);
+            }
+        });
+    });
+}
+
+/* --- 渲染举报列表 --- */
+function renderReports() {
+    var container = document.getElementById('auditMain');
+    var reports = getAllPendingReports();
+
+    if (reports.length === 0) {
+        container.innerHTML =
+            '<div class="empty-state">' +
+                '<div class="empty-icon">&#128220;</div>' +
+                '<h3>暂无待处理举报</h3>' +
+                '<p>用户举报将在这里显示</p>' +
+            '</div>';
+        return;
+    }
+
+    var html = '';
+    reports.forEach(function(item, idx) {
+        html += buildReportCardHTML(item, idx);
+    });
+    container.innerHTML = html;
+    bindReportEvents();
+}
+
+/* --- 构建举报卡片 HTML --- */
+function buildReportCardHTML(item, index) {
+    var report = item.report;
+    var user = item.user;
+    var skill = findSkillById(report.skillId);
+    var skillName = skill ? skill.name : '未知 Skill (' + escapeHtml(report.skillId) + ')';
+    var skillPublisher = skill ? (skill.publisher || skill.uploader || '未知') : '未知';
+
+    return '' +
+    '<div class="report-card" data-report-idx="' + index + '" data-user-idx="' + item.userIndex + '" data-report-ridx="' + item.reportIndex + '">' +
+        '<div class="report-card-header">' +
+            '<div class="card-icon" style="background: linear-gradient(135deg, #ff4d4f, #ff7875);">&#128680;</div>' +
+            '<div class="card-title-area">' +
+                '<div class="card-title-row">' +
+                    '<span class="card-title">举报：' + escapeHtml(skillName) + '</span>' +
+                    '<span class="status-badge pending">&#9203; 待处理</span>' +
+                '</div>' +
+                '<div class="card-meta">' +
+                    '<span>&#128100; 举报人：' + escapeHtml(user.username) + '</span>' +
+                    '<span>&#128100; 发布者：' + escapeHtml(skillPublisher) + '</span>' +
+                    '<span>&#128197; ' + escapeHtml(report.date || '-') + '</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="report-card-body">' +
+            '<div class="report-reason">' +
+                '<div class="report-reason-label">举报原因</div>' +
+                escapeHtml(report.reason) +
+            '</div>' +
+        '</div>' +
+        '<div class="resolve-options" id="resolve-options-' + index + '">' +
+            '<label>处理举报</label>' +
+            '<div class="checkbox-row">' +
+                '<input type="checkbox" id="resolve-reject-' + index + '">' +
+                '<label for="resolve-reject-' + index + '" style="margin:0;cursor:pointer;">同时拒绝该 Skill</label>' +
+            '</div>' +
+            '<textarea id="resolve-reject-reason-' + index + '" placeholder="如需拒绝 Skill，请输入拒绝原因..."></textarea>' +
+            '<div style="margin-top:10px;display:flex;gap:8px;">' +
+                '<button class="btn-confirm-reject" data-action="resolve-confirm" data-idx="' + index + '">确认处理</button>' +
+                '<button class="btn-cancel-reject" data-action="resolve-cancel" data-idx="' + index + '">取消</button>' +
+            '</div>' +
+        '</div>' +
+        '<div class="report-actions">' +
+            '<button class="btn-resolve" data-action="resolve-init" data-idx="' + index + '">&#10003; 处理</button>' +
+            '<button class="btn-ignore" data-action="ignore" data-idx="' + index + '">&#10007; 忽略</button>' +
+        '</div>' +
+    '</div>';
+}
+
+/* --- 绑定举报卡片事件 --- */
+function bindReportEvents() {
+    document.querySelectorAll('[data-action]').forEach(function(btn) {
+        // 避免重复绑定，先移除旧的（虽然这里都是新元素）
+        btn.addEventListener('click', function() {
+            var action = btn.getAttribute('data-action');
+            var idx = parseInt(btn.getAttribute('data-idx'));
+            var card = document.querySelector('.report-card[data-report-idx="' + idx + '"]');
+            if (!card) return;
+            var userIdx = parseInt(card.getAttribute('data-user-idx'));
+            var reportRidx = parseInt(card.getAttribute('data-report-ridx'));
+
+            if (action === 'resolve-init') {
+                var box = document.getElementById('resolve-options-' + idx);
+                box.classList.toggle('visible');
+            }
+
+            if (action === 'resolve-cancel') {
+                var box = document.getElementById('resolve-options-' + idx);
+                box.classList.remove('visible');
+            }
+
+            if (action === 'resolve-confirm') {
+                var alsoReject = document.getElementById('resolve-reject-' + idx).checked;
+                var rejectReason = document.getElementById('resolve-reject-reason-' + idx).value.trim();
+                if (alsoReject && !rejectReason) {
+                    var textarea = document.getElementById('resolve-reject-reason-' + idx);
+                    textarea.style.borderColor = '#ff4d4f';
+                    textarea.focus();
+                    return;
+                }
+                doResolveReport(userIdx, reportRidx, alsoReject, rejectReason);
+            }
+
+            if (action === 'ignore') {
+                doIgnoreReport(userIdx, reportRidx);
+            }
+        });
+    });
+}
+
+/* --- 处理举报 --- */
+function doResolveReport(userIdx, reportRidx, alsoReject, rejectReason) {
+    var users = getUsers();
+    var user = users[userIdx];
+    if (!user || !user.reports || !user.reports[reportRidx]) return;
+    var report = user.reports[reportRidx];
+    report.status = 'resolved';
+    saveUsers(users);
+
+    if (alsoReject) {
+        doRejectSkillById(report.skillId, rejectReason);
+    }
+
+    renderAll();
+    showToast('举报已处理: ' + (findSkillById(report.skillId) || {}).name || report.skillId);
+}
+
+/* --- 忽略举报 --- */
+function doIgnoreReport(userIdx, reportRidx) {
+    var users = getUsers();
+    var user = users[userIdx];
+    if (!user || !user.reports || !user.reports[reportRidx]) return;
+    user.reports[reportRidx].status = 'ignored';
+    saveUsers(users);
+    renderAll();
+    showToast('举报已忽略');
+}
+
+/* --- 根据 Skill ID 拒绝 --- */
+function doRejectSkillById(skillId, reason) {
+    var pending = getPendingSkills();
+    var idx = -1;
+    for (var i = 0; i < pending.length; i++) {
+        if (pending[i].id === skillId) { idx = i; break; }
+    }
+    if (idx >= 0) {
+        var skill = pending[idx];
+        skill.status = 'rejected';
+        skill.rejectReason = reason;
+        skill.reviewDate = new Date().toISOString().slice(0, 10);
+        skill.reviewedBy = adminName;
+        pending.splice(idx, 1);
+        savePendingSkills(pending);
+        var mySkills = getMySkills();
+        mySkills.push(skill);
+        saveMySkills(mySkills);
+    } else {
+        // 如果不在 pending 中，尝试在 mySkills 中标记
+        var mySkills = getMySkills();
+        var mIdx = -1;
+        for (var i = 0; i < mySkills.length; i++) {
+            if (mySkills[i].id === skillId) { mIdx = i; break; }
+        }
+        if (mIdx >= 0) {
+            mySkills[mIdx].status = 'rejected';
+            mySkills[mIdx].rejectReason = reason;
+            mySkills[mIdx].reviewDate = new Date().toISOString().slice(0, 10);
+            mySkills[mIdx].reviewedBy = adminName;
+            saveMySkills(mySkills);
+        }
+    }
+}
+
+/* --- 通过操作 --- */
+function doApprove(index) {
+    var pending = getPendingSkills();
+    if (index < 0 || index >= pending.length) return;
+
+    var skill = pending[index];
+    skill.status = 'approved';
+    skill.reviewDate = new Date().toISOString().slice(0, 10);
+    skill.reviewedBy = adminName;
+
+    pending.splice(index, 1);
+    savePendingSkills(pending);
+
+    var mySkills = getMySkills();
+    mySkills.push(skill);
+    saveMySkills(mySkills);
+
+    renderAll();
+    showToast('已通过: ' + skill.name);
+}
+
+/* --- 拒绝操作 --- */
+function doReject(index, reason) {
+    var pending = getPendingSkills();
+    if (index < 0 || index >= pending.length) return;
+
+    var skill = pending[index];
+    skill.status = 'rejected';
+    skill.rejectReason = reason;
+    skill.reviewDate = new Date().toISOString().slice(0, 10);
+    skill.reviewedBy = adminName;
+
+    pending.splice(index, 1);
+    savePendingSkills(pending);
+
+    var mySkills = getMySkills();
+    mySkills.push(skill);
+    saveMySkills(mySkills);
+
+    renderAll();
+    showToast('已拒绝: ' + skill.name + '（原因: ' + reason + '）');
+}
+
+/* --- Toast 提示 --- */
+function showToast(message) {
+    var toast = document.createElement('div');
+    toast.textContent = message;
+    toast.style.cssText =
+        'position:fixed;top:80px;left:50%;transform:translateX(-50%);' +
+        'background:#333;color:white;padding:12px 24px;border-radius:10px;' +
+        'font-size:14px;z-index:99999;box-shadow:0 4px 20px rgba(0,0,0,0.2);' +
+        'animation:toastIn 0.3s ease;max-width:80vw;text-align:center;';
+    document.body.appendChild(toast);
+    setTimeout(function() {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(function() { toast.remove(); }, 300);
+    }, 2500);
+}
+
+/* --- Toast 动画 --- */
+var toastStyle = document.createElement('style');
+toastStyle.textContent = '@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-10px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
+document.head.appendChild(toastStyle);
+
+/* --- 页面加载时初始化 --- */
+DB.init(function() {
+    checkFileProtocol();
+    updateStats();
+});
+</script>
+
+</body>
+</html>
